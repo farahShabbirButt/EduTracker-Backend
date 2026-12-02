@@ -25,7 +25,8 @@ export interface IReportCardRow {
   // The earlier tests of a session card added up into one row, e.g. "Test 1 – Test 8"
   summary: boolean;
   // No key: the student wasn't examined in that subject. obtained null: their mark isn't entered yet.
-  marks: Record<string, { obtained: number | null; max: number }>;
+  // absent: they missed it; obtained is 0 and counts, and the card prints "A".
+  marks: Record<string, { obtained: number | null; max: number; absent?: boolean }>;
   // Entered marks only, and the max of those subjects
   total: number;
   maxTotal: number;

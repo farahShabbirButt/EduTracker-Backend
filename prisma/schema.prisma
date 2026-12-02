@@ -217,11 +217,14 @@ model Institute {
 }
 
 model StudentScore {
-  id            Int    @id @default(autoincrement())
-  externalId    String @unique @default(uuid())
+  id            Int     @id @default(autoincrement())
+  externalId    String  @unique @default(uuid())
   studentId     Int
   testSubjectId Int
   marksObtained Float
+  // The student missed this subject. marksObtained is then 0, so totals, percentages and
+  // positions count it like any other mark, and the card prints "A" instead of 0.
+  absent        Boolean @default(false)
 
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
