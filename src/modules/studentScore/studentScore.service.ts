@@ -47,7 +47,7 @@ class StudentScoreService {
         studentSubjects: { select: { subjectClass: { select: { subjectId: true } } } },
         scores: {
           where: { testSubjectId: { in: testSubjectIds } },
-          select: { testSubjectId: true, marksObtained: true, deletedAt: true },
+          select: { testSubjectId: true, marksObtained: true, absent: true, deletedAt: true },
         },
       },
     });
@@ -69,9 +69,7 @@ class StudentScoreService {
     const rows = students.map((student) => {
       const inClass = student.classId === classData.id;
       const taken = new Set(student.studentSubjects.map((ss) => ss.subjectClass.subjectId));
-      const live = new Map(
-        student.scores.filter((s) => s.deletedAt === null).map((s) => [s.testSubjectId, s.marksObtained]),
-      );
+      const live = new Map(student.scores.filter((s) => s.deletedAt === null).map((s) => [s.testSubjectId, s]));
       const owes = inClass && owesTest(student.classSince, testData, live.size > 0);
 
       return {
@@ -87,7 +85,8 @@ class StudentScoreService {
             return [
               ts.subjectClass.subject.externalId,
               {
-                marksObtained: live.get(ts.id) ?? null,
+                marksObtained: live.get(ts.id)?.marksObtained ?? null,
+                absent: live.get(ts.id)?.absent ?? false,
                 editable: hasRow || (inClass && taken.has(subjectId)),
                 owed: owes && taken.has(subjectId),
               },
@@ -135,7 +134,7 @@ class StudentScoreService {
     const byExternalId = new Map(students.map((s) => [s.externalId, s]));
 
     // Every mark is checked before anything is written: it's all saved, or none of it
-    const writes = payload.marks.map(({ studentExternalId, subjectExternalId, marksObtained }) => {
+    const writes = payload.marks.map(({ studentExternalId, subjectExternalId, marksObtained, absent = false }) => {
       const student = byExternalId.get(studentExternalId);
       const testSubject = bySubject.get(subjectExternalId);
 
@@ -157,11 +156,11 @@ class StudentScoreService {
         throw ApiError.format('', StudentScoreMessages.MARKS_EXCEED_TOTAL);
       }
 
-      return { studentId: student.id, testSubjectId: testSubject.id, marksObtained };
+      return { studentId: student.id, testSubjectId: testSubject.id, marksObtained, absent };
     });
 
     await prisma.$transaction(
-      writes.map(({ studentId, testSubjectId, marksObtained }) =>
+      writes.map(({ studentId, testSubjectId, marksObtained, absent }) =>
         marksObtained === null
           ? prisma.studentScore.updateMany({
               where: { studentId, testSubjectId, ...LIVE_SCORES },
@@ -170,8 +169,8 @@ class StudentScoreService {
           : // deletedAt: a mark that was cleared earlier can be entered again
             prisma.studentScore.upsert({
               where: { studentId_testSubjectId: { studentId, testSubjectId } },
-              create: { studentId, testSubjectId, marksObtained, createdBy: userExternalId },
-              update: { marksObtained, deletedAt: null, updatedBy: userExternalId },
+              create: { studentId, testSubjectId, marksObtained, absent, createdBy: userExternalId },
+              update: { marksObtained, absent, deletedAt: null, updatedBy: userExternalId },
             }),
       ),
     );

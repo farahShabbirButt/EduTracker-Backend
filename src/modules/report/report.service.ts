@@ -297,7 +297,8 @@ class ReportService {
 
       for (const testSubject of test.testSubjects) {
         const { subject } = testSubject.subjectClass;
-        const obtained = testSubject.scores[0]?.marksObtained ?? null;
+        const score = testSubject.scores[0];
+        const obtained = score?.marksObtained ?? null;
         const expected =
           test.classId === student.classId &&
           student.takenSubjectIds.has(subject.id) &&
@@ -309,7 +310,9 @@ class ReportService {
         }
 
         subjectById.set(subject.id, { externalId: subject.externalId, name: subject.name });
-        marks[subject.externalId] = { obtained, max: testSubject.maxMarks };
+        marks[subject.externalId] = score?.absent
+          ? { obtained, max: testSubject.maxMarks, absent: true }
+          : { obtained, max: testSubject.maxMarks };
 
         if (obtained === null) {
           missingMarks.push({ testName: test.name, subjectName: subject.name });
@@ -349,6 +352,8 @@ class ReportService {
   // Subject Total row of the card they were first printed on.
   private async summaryRow(rows: IReportCardRow[]): Promise<IReportCardRow> {
     const marks: IReportCardRow['marks'] = {};
+    // What a subject is owed while none of its marks is entered
+    const owed: Record<string, number> = {};
 
     for (const row of rows) {
       for (const [subjectId, cell] of Object.entries(row.marks)) {
@@ -356,12 +361,17 @@ class ReportService {
         if (cell.obtained !== null) {
           sum.obtained = (sum.obtained ?? 0) + cell.obtained;
           sum.max += cell.max;
-        } else if (sum.obtained === null) {
-          // Nothing entered yet: shows blank, out of what's owed
-          sum.max += cell.max;
+        } else {
+          owed[subjectId] = (owed[subjectId] ?? 0) + cell.max;
         }
         marks[subjectId] = sum;
       }
+    }
+
+    // A subject with no mark entered at all shows blank, out of what's owed. Once any mark is
+    // entered, the cell counts entered marks only, like the Subject Total row of a card.
+    for (const [subjectId, sum] of Object.entries(marks)) {
+      if (sum.obtained === null) sum.max = owed[subjectId] ?? 0;
     }
 
     const total = rows.reduce((sum, row) => sum + row.total, 0);
