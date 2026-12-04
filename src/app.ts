@@ -20,6 +20,7 @@ import { errorMiddleware } from './middleware/error.middleware.js';
 import { authMiddleware } from './middleware/auth.middleware.js';
 import { requestLogger } from './middleware/requestLogger.middleware.js';
 import { serveWeb } from './middleware/web.middleware.js';
+import { ApiSuccess } from './common/responses/index.js';
 import { securityHeaders } from './middleware/securityHeaders.middleware.js';
 
 const app: Application = express();
@@ -66,6 +67,21 @@ app.get('/', (_req, res) => {
 // Health check
 app.get('/health', (_, res) => {
   res.json({ status: 'OK' });
+});
+
+// What the app needs to know before sign-in: whether this is the public demo, and its login
+// (public on purpose: it is printed in the README). Nothing else is ever added here.
+app.get(BASE + '/config', (_req, res) => {
+  res.json(
+    ApiSuccess.sendResponse({
+      message: 'Config fetched successfully',
+      code: 200,
+      keyName: 'config',
+      config: env.demoMode
+        ? { demoMode: true, demoLogin: { email: env.adminEmail, password: env.adminPassword } }
+        : { demoMode: false },
+    }),
+  );
 });
 
 //Application Routes

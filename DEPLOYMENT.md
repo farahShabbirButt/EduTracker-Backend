@@ -138,3 +138,25 @@ Then restart the Render service (**Manual Deploy → Restart service**). To test
 - **Reset emails don't arrive:** check spam, then Brevo's **Transactional → Logs**. Render's log shows *Brevo refused the email* with Brevo's reason, e.g. an unverified sender.
 - **Everyone was signed out:** `JWT_SECRET` changed, or the password was changed or reset; both end every session. Sign in again.
 - **Slow first load:** the free server was asleep. See step 6.
+
+## 10. A public demo (for a portfolio)
+
+A second copy of EduTracker with made-up data, so people can try it without touching the real school. It must be completely separate from the real one.
+
+1. **A new Neon project** (not a branch of the real one) and **a new Render web service** from the same repo. Same steps as 1 and 3 above, with these differences.
+2. In the demo service's **Environment**:
+   - `DEMO_MODE` = `true`
+   - `ADMIN_EMAIL` and `ADMIN_PASSWORD` = the demo login. It is shown on the sign-in page and goes in your README, so use a password you use nowhere else.
+   - `DATABASE_URL` = the **demo** Neon project's string, ending `&schema=edu_tracker`.
+   - A new `JWT_SECRET` (never the real school's).
+   - `EMAIL_FROM` and `BREVO_API_KEY` are **not** needed. Leave them out.
+3. Deploy. On every start the demo writes the sample school into the empty database (Demo Academy of Science, 30 students, 16 tests, an absent mark, a ready session card). No seed step is needed.
+
+What the demo does by itself:
+- Puts the sample data back every time it wakes from sleep and every 6 hours while awake, so one visitor's changes never last.
+- Refuses to change the login (profile, password, forgot and reset password).
+- Shows a banner in the app and the login on the sign-in page.
+
+**Safety:** the reset deletes everything in the database, so it refuses to run unless `DEMO_MODE=true` **and** the database holds nothing but "Demo Academy of Science" (or is empty). Pointed at the real school's database it stops and changes nothing. Even so, never set `DEMO_MODE` on the real service, and never give the demo the real `DATABASE_URL`.
+
+To reset by hand: `npm run build:prod && npm run demo:reset` with the demo's environment set.

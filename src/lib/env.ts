@@ -41,6 +41,11 @@ export const env = {
   // trusting a proxy that isn't there would let anyone pick their address.
   trustProxy: Number(process.env.TRUST_PROXY ?? (process.env.NODE_ENV === 'production' ? 1 : 0)),
 
+  // A public demo copy (own database, fake data). Blocks changing the login, shows a banner,
+  // and puts the sample school back on start-up and every few hours. See src/demo/.
+  // Never set on the real school's server.
+  demoMode: process.env.DEMO_MODE === 'true',
+
   // The built frontend (the EduTracker repo's dist folder). When set, this server serves the
   // app too, so the app and the API share one address. Unset in development, where Vite serves it.
   webDist: process.env.WEB_DIST ? path.resolve(process.env.WEB_DIST) : undefined,
@@ -64,13 +69,19 @@ if (env.webDist && !fs.existsSync(path.join(env.webDist, 'index.html'))) {
 // rather than surfacing later as a failed reset email or a weak login secret.
 if (env.nodeEnv === 'production') {
   const problems = [
+    env.demoMode &&
+      (!env.adminEmail || !env.adminPassword) &&
+      'DEMO_MODE needs ADMIN_EMAIL and ADMIN_PASSWORD: the public demo login',
     env.jwtSecret.length < 32 && 'JWT_SECRET must be at least 32 characters (use `openssl rand -hex 64`)',
     !process.env.FRONTEND_URL && 'FRONTEND_URL must be the address people open, e.g. https://<name>.onrender.com',
     process.env.FRONTEND_URL &&
       !process.env.FRONTEND_URL.startsWith('https://') &&
       'FRONTEND_URL must start with https://',
-    !env.emailFrom && 'EMAIL_FROM must be set, e.g. EduTracker <admin@school.pk>',
-    !env.brevoApiKey && !env.smtp.host && 'BREVO_API_KEY must be set so password-reset emails can be sent',
+    !env.demoMode && !env.emailFrom && 'EMAIL_FROM must be set, e.g. EduTracker <admin@school.pk>',
+    !env.demoMode &&
+      !env.brevoApiKey &&
+      !env.smtp.host &&
+      'BREVO_API_KEY must be set so password-reset emails can be sent',
   ].filter(Boolean);
   if (problems.length > 0) {
     throw new Error(`Missing or wrong production settings:\n- ${problems.join('\n- ')}`);

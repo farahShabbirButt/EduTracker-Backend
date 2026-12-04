@@ -16,6 +16,7 @@
     "prettier-lint": "npx prettier --check \"src/**/*.ts\"",
     "build:prod": "npx tsc -p .",
     "build:render": "npm ci --include=dev && npx prisma generate && npm run build:prod && bash scripts/build-web.sh",
+    "demo:reset": "node dist/demo/cli.js",
     "start:render": "npx prisma migrate deploy && node dist/server.js"
   },
   "prisma": {
