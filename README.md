@@ -1,10 +1,10 @@
 # EduTracker backend
 
-The API for EduTracker, a result-card system for Farrukh Academy of Science. It also serves the built frontend, so the app and the API share one address.
+The API for EduTracker, a result-card system for schools, built for a real school. It also serves the built frontend, so the app and the API share one address.
 
 Node 22, Express 5, Prisma 6, PostgreSQL, Zod, TypeScript (ESM).
 
-**Live:** https://farrukh-academy-edutracker.onrender.com
+**Demo:** https://edutracker-demo.onrender.com (made-up data; click "Fill in" on the sign-in page)
 **Frontend repo:** https://github.com/farahShabbirButt/EduTracker
 
 ## Run it locally
@@ -22,6 +22,7 @@ npm run start:local      # http://localhost:5000
 
 - Keep `?schema=edu_tracker` on `DATABASE_URL`. A migration names that schema.
 - `SEED_DEV_DATA=true` also adds sample grade bands and classes, and **wipes existing ones**. Never use it on live data.
+- `DEMO_MODE=true` makes a public demo copy: it writes a made-up school into an empty database on every start, blocks changing the login, and resets every few hours. It refuses to run on a database that holds any other school. See `DEPLOYMENT.md`, section 10.
 - Run the frontend next to it: see the frontend repo's README.
 
 ## Commands
@@ -54,7 +55,7 @@ The full set is in `eduTrackerDocs/`, next to this repo on the owner's computer:
 - **Architecture and operations**: how it is deployed, settings, backups, restore, what to do when something breaks.
 - **API reference**: every route and its request and response.
 - **Privacy and data**: what is stored and who can reach it.
-- **Handover guide**: for the school's admin and teachers.
+- **Handover guide**: for a school's admin and teachers.
 - `DEPLOYMENT.md` (in this repo): step-by-step setup of a new copy on Render, Neon and Brevo.
 
 ## Deploying
