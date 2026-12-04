@@ -35,10 +35,10 @@ async function seedAdmin() {
 }
 
 const INSTITUTE = {
-    name: "FARRUKH ACADEMY OF SCIENCE",
-    address:
-        "Dhobi Ghat Stop Near Nafeerabad Graveyard Shalimar Town Lahore",
-    phone: "+92 324 0012215",
+    // Placeholders: the school's real details are entered on the Settings page
+    name: "My School",
+    address: "School address",
+    phone: "+00 000 0000000",
     schoolYearStartDate: new Date("2026-01-01"),
 };
 
